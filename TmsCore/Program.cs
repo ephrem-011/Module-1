@@ -1,4 +1,6 @@
-﻿
+﻿using System.Diagnostics;
+using System.Linq;
+
 string? region = null;
 
 string? upperRegion = region?.ToUpper();
@@ -151,3 +153,125 @@ string[] frontendCourses = ["TypeScript", "Angular"];
 string[] allCourses = [..backendCourses, ..frontendCourses, "Docker"];
 
 Console.WriteLine($"\nFull curriculum: {string.Join(", ", allCourses)}");
+
+async Task<Student> FetchStudentAsync(string id)
+{
+    Console.WriteLine($" Fetching {id}...");
+    await Task.Delay(300);
+
+    return new Student
+    {
+        Id = id,
+        Name = $"Student-{id}",
+        Age = 20,
+        GPA = id switch
+        {
+            "S1" => 3.8m,
+            "S2" => 2.4m,
+            "S3" => 3.5m,
+            "S4" => 1.9m,
+            "S5" => 3.2m,
+            _ => 2.5m
+        }
+    };
+}
+
+async Task<Course> FetchCourseAsync(string code)
+{
+    Console.WriteLine($" Fetching course {code}...");
+    await Task.Delay(200);
+
+    return new Course
+    {
+        Code = code,
+        Title = $"Course-{code}",
+        Capacity = code switch
+        {
+            "CRS-101" => 2,
+            "CRS-201" => 30,
+            "CRS-301" => 15,
+            _ => 25
+        }
+    };
+}
+
+var sw = Stopwatch.StartNew();
+
+// STEP 1 (async comparison demo)
+for (int i = 0; i < 5; i++)
+    Thread.Sleep(300);
+
+Console.WriteLine($"Blocking sequential: {sw.ElapsedMilliseconds}ms");
+
+sw.Restart();
+
+for (int i = 0; i < 5; i++)
+    await Task.Delay(300);
+
+Console.WriteLine($"Async sequential: {sw.ElapsedMilliseconds}ms");
+
+sw.Restart();
+
+var tasks = Enumerable.Range(0, 5).Select(_ => Task.Delay(300));
+await Task.WhenAll(tasks);
+
+Console.WriteLine($"Async parallel: {sw.ElapsedMilliseconds}ms");
+
+// STEP 2 (parallel loading)
+string[] studentIds = ["S1", "S2", "S3", "S4", "S5"];
+string[] courseCodes = ["CRS-101", "CRS-201", "CRS-301"];
+
+sw.Restart();
+
+var studentTasks = studentIds.Select(FetchStudentAsync);
+var courseTasks = courseCodes.Select(FetchCourseAsync);
+
+Course[] courses = await Task.WhenAll(courseTasks);
+
+Console.WriteLine($"\nLoaded {students.Count} students in {sw.ElapsedMilliseconds}ms");
+
+// STEP 3 (enrollment loop)
+var enrollCourse = new Course
+{
+    Code = "CRS-101",
+    Title = "C# Mastery",
+    Capacity = 2
+};
+
+var enrollService = new EnrollmentService();
+
+var enrollments = new List<EnrollmentRecord>();
+var failures = new List<string>();
+
+foreach (var student in students)
+{
+    try
+    {
+        var record = enrollService.ProcessRegistration(student, enrollCourse);
+        enrollCourse.EnrolledCount++;
+        enrollments.Add(record);
+
+        Console.WriteLine($" Enrolled: {student.Name}");
+    }
+    catch (InvalidOperationException ex)
+    {
+        failures.Add($"{student.Name}: {ex.Message}");
+        Console.WriteLine($" Rejected: {student.Name} {ex.Message}");
+    }
+}
+
+
+Console.WriteLine($"\nClass Average: {averageGpa:F2}");
+
+// STEP 5 (report)
+sw.Stop();
+
+Console.WriteLine("\n========== ENROLLMENT SUMMARY ==========");
+Console.WriteLine($"Loaded: {students.Count}");
+Console.WriteLine($"Success: {enrollments.Count}");
+Console.WriteLine($"Failed: {failures.Count}");
+Console.WriteLine($"Time: {sw.ElapsedMilliseconds}ms");
+
+Console.WriteLine("========================================");
+
+// STOP HERE → Session 3 Checkpoint
